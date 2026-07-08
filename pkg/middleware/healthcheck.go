@@ -23,7 +23,9 @@ func healthCheck(paths, userAgents []string, next http.Handler) http.Handler {
 	// Use a map as a set to check health check paths
 	userAgentSet := make(map[string]struct{})
 	for _, userAgent := range userAgents {
-		userAgentSet[userAgent] = struct{}{}
+		if userAgent != "" {
+			userAgentSet[userAgent] = struct{}{}
+		}
 	}
 
 	return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
@@ -38,11 +40,14 @@ func healthCheck(paths, userAgents []string, next http.Handler) http.Handler {
 }
 
 func isHealthCheckRequest(paths, userAgents map[string]struct{}, req *http.Request) bool {
-	if _, ok := paths[req.URL.EscapedPath()]; ok {
+	path := req.URL.EscapedPath()
+	if _, ok := paths[path]; ok {
 		return true
 	}
-	if _, ok := userAgents[req.Header.Get("User-Agent")]; ok {
-		return true
+	if path == "/" {
+		if _, ok := userAgents[req.Header.Get("User-Agent")]; ok {
+			return true
+		}
 	}
 	return false
 }

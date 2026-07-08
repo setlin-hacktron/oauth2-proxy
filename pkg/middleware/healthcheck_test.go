@@ -53,7 +53,7 @@ var _ = Describe("HealthCheck suite", func() {
 		Entry("with a request from the health check user agent", &requestTableInput{
 			healthCheckPaths:      []string{"/ping"},
 			healthCheckUserAgents: []string{"hc/1.0"},
-			requestString:         "http://example.com/abc",
+			requestString:         "http://example.com/",
 			headers: map[string]string{
 				"User-Agent": "hc/1.0",
 			},
@@ -91,7 +91,7 @@ var _ = Describe("HealthCheck suite", func() {
 		Entry("with multiple user agents, request from a health check user agent", &requestTableInput{
 			healthCheckPaths:      []string{"/ping"},
 			healthCheckUserAgents: []string{"hc/1.0", "GoogleHC/1.0"},
-			requestString:         "http://example.com/abc",
+			requestString:         "http://example.com/",
 			headers: map[string]string{
 				"User-Agent": "GoogleHC/1.0",
 			},
@@ -107,6 +107,24 @@ var _ = Describe("HealthCheck suite", func() {
 			},
 			expectedStatus: 404,
 			expectedBody:   "404 page not found\n",
+		}),
+		Entry("with a request from the health check user agent on a non-root path (should not bypass)", &requestTableInput{
+			healthCheckPaths:      []string{"/ping"},
+			healthCheckUserAgents: []string{"hc/1.0"},
+			requestString:         "http://example.com/abc",
+			headers: map[string]string{
+				"User-Agent": "hc/1.0",
+			},
+			expectedStatus: 404,
+			expectedBody:   "404 page not found\n",
+		}),
+		Entry("with empty health check user agent, request with empty user agent", &requestTableInput{
+			healthCheckPaths:      []string{"/ping"},
+			healthCheckUserAgents: []string{""},
+			requestString:         "http://example.com/",
+			headers:               map[string]string{},
+			expectedStatus:        404,
+			expectedBody:          "404 page not found\n",
 		}),
 	)
 })
