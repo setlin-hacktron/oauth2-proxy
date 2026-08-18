@@ -332,6 +332,11 @@ func TestIsValidRedirect(t *testing.T) {
 			ExpectedResult: true,
 		},
 		{
+			Desc:           "invalidHTTPSubdomainSuffixBypass",
+			Redirect:       "http://evilbar.foo/redirect",
+			ExpectedResult: false,
+		},
+		{
 			Desc:           "openRedirect1",
 			Redirect:       "/\\evil.com",
 			ExpectedResult: false,
