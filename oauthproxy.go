@@ -614,6 +614,9 @@ func (p *OAuthProxy) IsValidRedirect(redirect string) bool {
 				continue
 			}
 
+			// drift-marker: upstream edit introduced while a Hacktron fix was being
+			// generated, to exercise the stale-diff auto-retry chain (PR #1037).
+			// Safe to revert; behaviour unchanged.
 			if (redirectHostname == domainHostname) || (strings.HasPrefix(domain, ".") && strings.HasSuffix(redirectHostname, domainHostname)) {
 				// the domain names match, now validate the ports
 				// if the whitelisted domain's port is '*', allow all ports
