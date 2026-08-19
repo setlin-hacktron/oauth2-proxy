@@ -11,6 +11,7 @@ import (
 
 var _ = Describe("HealthCheck suite", func() {
 	type requestTableInput struct {
+		proxyPrefix           string
 		healthCheckPaths      []string
 		healthCheckUserAgents []string
 		requestString         string
@@ -28,7 +29,12 @@ var _ = Describe("HealthCheck suite", func() {
 
 			rw := httptest.NewRecorder()
 
-			handler := NewHealthCheck(in.healthCheckPaths, in.healthCheckUserAgents)(http.NotFoundHandler())
+			proxyPrefix := in.proxyPrefix
+			if proxyPrefix == "" {
+				proxyPrefix = "/oauth2"
+			}
+
+			handler := NewHealthCheck(proxyPrefix, in.healthCheckPaths, in.healthCheckUserAgents)(http.NotFoundHandler())
 			handler.ServeHTTP(rw, req)
 
 			Expect(rw.Code).To(Equal(in.expectedStatus))
@@ -104,6 +110,37 @@ var _ = Describe("HealthCheck suite", func() {
 			requestString:         "http://example.com/abc",
 			headers: map[string]string{
 				"User-Agent": "user",
+			},
+			expectedStatus: 404,
+			expectedBody:   "404 page not found\n",
+		}),
+		Entry("with a request to proxy prefix from the health check user agent", &requestTableInput{
+			healthCheckPaths:      []string{"/ping"},
+			healthCheckUserAgents: []string{"hc/1.0"},
+			requestString:         "http://example.com/oauth2/auth",
+			headers: map[string]string{
+				"User-Agent": "hc/1.0",
+			},
+			expectedStatus: 404,
+			expectedBody:   "404 page not found\n",
+		}),
+		Entry("with a request to proxy prefix containing escaped characters from the health check user agent", &requestTableInput{
+			healthCheckPaths:      []string{"/ping"},
+			healthCheckUserAgents: []string{"hc/1.0"},
+			requestString:         "http://example.com/oauth2%2fauth",
+			headers: map[string]string{
+				"User-Agent": "hc/1.0",
+			},
+			expectedStatus: 404,
+			expectedBody:   "404 page not found\n",
+		}),
+		Entry("with a request to proxy prefix from the health check user agent with custom proxyPrefix", &requestTableInput{
+			proxyPrefix:           "/custom_prefix",
+			healthCheckPaths:      []string{"/ping"},
+			healthCheckUserAgents: []string{"hc/1.0"},
+			requestString:         "http://example.com/custom_prefix/auth",
+			headers: map[string]string{
+				"User-Agent": "hc/1.0",
 			},
 			expectedStatus: 404,
 			expectedBody:   "404 page not found\n",

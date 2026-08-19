@@ -88,9 +88,9 @@ func main() {
 	// To silence logging of health checks, register the health check handler before
 	// the logging handler
 	if opts.Logging.SilencePing {
-		chain = chain.Append(middleware.NewHealthCheck(healthCheckPaths, healthCheckUserAgents), LoggingHandler)
+		chain = chain.Append(middleware.NewHealthCheck(opts.ProxyPrefix, healthCheckPaths, healthCheckUserAgents), LoggingHandler)
 	} else {
-		chain = chain.Append(LoggingHandler, middleware.NewHealthCheck(healthCheckPaths, healthCheckUserAgents))
+		chain = chain.Append(LoggingHandler, middleware.NewHealthCheck(opts.ProxyPrefix, healthCheckPaths, healthCheckUserAgents))
 	}
 
 	s := &Server{

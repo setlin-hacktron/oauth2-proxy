@@ -3,17 +3,18 @@ package middleware
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/justinas/alice"
 )
 
-func NewHealthCheck(paths, userAgents []string) alice.Constructor {
+func NewHealthCheck(proxyPrefix string, paths, userAgents []string) alice.Constructor {
 	return func(next http.Handler) http.Handler {
-		return healthCheck(paths, userAgents, next)
+		return healthCheck(proxyPrefix, paths, userAgents, next)
 	}
 }
 
-func healthCheck(paths, userAgents []string, next http.Handler) http.Handler {
+func healthCheck(proxyPrefix string, paths, userAgents []string, next http.Handler) http.Handler {
 	// Use a map as a set to check health check paths
 	pathSet := make(map[string]struct{})
 	for _, path := range paths {
@@ -27,7 +28,7 @@ func healthCheck(paths, userAgents []string, next http.Handler) http.Handler {
 	}
 
 	return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		if isHealthCheckRequest(pathSet, userAgentSet, req) {
+		if isHealthCheckRequest(proxyPrefix, pathSet, userAgentSet, req) {
 			rw.WriteHeader(http.StatusOK)
 			fmt.Fprintf(rw, "OK")
 			return
@@ -37,9 +38,12 @@ func healthCheck(paths, userAgents []string, next http.Handler) http.Handler {
 	})
 }
 
-func isHealthCheckRequest(paths, userAgents map[string]struct{}, req *http.Request) bool {
+func isHealthCheckRequest(proxyPrefix string, paths, userAgents map[string]struct{}, req *http.Request) bool {
 	if _, ok := paths[req.URL.EscapedPath()]; ok {
 		return true
+	}
+	if proxyPrefix != "" && (strings.HasPrefix(req.URL.EscapedPath(), proxyPrefix) || strings.HasPrefix(req.URL.Path, proxyPrefix)) {
+		return false
 	}
 	if _, ok := userAgents[req.Header.Get("User-Agent")]; ok {
 		return true
